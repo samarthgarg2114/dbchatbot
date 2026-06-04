@@ -1,0 +1,112 @@
+# 🏢 PropBot — Real Estate Chatbot (No LLM)
+
+A rule-based chatbot that understands natural language queries and fetches data directly from PostgreSQL. No OpenAI/LLM needed.
+
+---
+
+## 📁 Project Structure
+
+```
+property-chatbot/
+├── app.py              # Streamlit UI
+├── db.py               # PostgreSQL connection
+├── query_handler.py    # Rule-based NLP + SQL logic
+├── setup_db.py         # One-time DB setup + sample data
+├── requirements.txt
+├── .env.example        # Copy to .env and fill credentials
+└── README.md
+```
+
+---
+
+## 🚀 Quick Start
+
+### 1. Install dependencies
+```bash
+pip install -r requirements.txt
+```
+
+### 2. Set up PostgreSQL
+Create a database named `real_estate`:
+```sql
+CREATE DATABASE real_estate;
+```
+
+### 3. Configure credentials
+```bash
+cp .env.example .env
+# Edit .env with your DB credentials
+```
+
+### 4. Load sample data
+```bash
+python setup_db.py
+```
+
+### 5. Run the chatbot
+```bash
+streamlit run app.py
+```
+
+---
+
+## 💬 Example Queries
+
+| What you type | What it does |
+|---|---|
+| `Show details of Curve Residency` | Fetches all rows matching that project name |
+| `List all available properties` | Shows all availability_status = available |
+| `Properties under 50 lakhs` | Filters price <= 5,000,000 |
+| `3 BHK apartments` | Filters bhk = 3 |
+| `Properties in Jaipur` | Filters by city/location |
+| `Projects by DLF` | Filters by developer name |
+| `Ready to move properties` | Filters by project_status |
+| `Properties with swimming pool` | Searches amenities column |
+| `How many properties` | Returns COUNT |
+| `List all developers` | DISTINCT developer list |
+
+---
+
+## 🗄️ Database Schema
+
+The `properties` table has these key columns:
+
+| Column | Type | Description |
+|---|---|---|
+| `project_name` | VARCHAR | Name of the project |
+| `developer` / `builder` | VARCHAR | Developer name |
+| `property_type` | VARCHAR | apartment, villa, plot, etc. |
+| `bhk` / `bedrooms` | INTEGER | Number of bedrooms |
+| `price` | NUMERIC | Price in INR |
+| `city` / `location` / `area` | VARCHAR | Location fields |
+| `availability_status` | VARCHAR | available, sold, upcoming |
+| `project_status` | VARCHAR | completed, under construction |
+| `amenities` | TEXT | Comma-separated amenities |
+
+You can add any columns — `query_handler.py` is easy to extend.
+
+---
+
+## ➕ Adding Your Own Data
+
+Just INSERT rows into the `properties` table:
+```sql
+INSERT INTO properties (project_name, developer, property_type, bhk, price, city, availability_status)
+VALUES ('My Project', 'My Developer', 'Apartment', 2, 4500000, 'Jaipur', 'Available');
+```
+
+---
+
+## 🔧 Extending Query Logic
+
+Open `query_handler.py` and add a new intent:
+
+```python
+@intent(70, r"sea view|ocean view|waterfront")
+def intent_sea_view(match, query):
+    sql = "SELECT * FROM properties WHERE LOWER(description) LIKE '%sea view%'"
+    df, err = run_query_safe(sql)
+    return f"🌊 Sea-view properties:\n\n{_fmt_rows(df)}", df
+```
+
+That's it! No ML, no training needed.
